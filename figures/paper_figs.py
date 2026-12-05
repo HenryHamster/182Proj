@@ -1,8 +1,11 @@
 """Paper figures 1-3, drawn at print size (5.5 in text width, 8 pt text) so nothing is rescaled in LaTeX.
 
-Selection rule everywhere: best lr = lowest seed-0 val bpb among non-diverged runs; plotted value = mean over all
-seeds at that lr; error bar / band = min-max over those seeds (3 seeds at 10M, 2 at 50M and 100M).
-Val split only (test aliased to val). Writes fig1_frontier.pdf/png, fig2_curves.pdf/png, fig3_scale.pdf/png.
+Data: original campaign files plus the review-response runs (results/v2_*.jsonl), deduplicated per (method, lr, seed,
+steps) keeping the newest record; hardware-check reruns (rerun_tag) excluded; default steps only.
+Selection rule everywhere: best lr = lowest seed-0 val bpb among non-diverged runs. Seed 0 is the selection seed, so
+plotted value = mean over seeds != 0 at that lr; error bar / band = min-max over those seeds (n per row is printed).
+Val split (the test split exists only for review-response runs; test numbers go in the tables).
+Writes fig1_frontier.pdf/png, fig2_curves.pdf/png, fig3_scale.pdf/png.
 """
 import json, math, statistics as st, collections as C
 from pathlib import Path
@@ -23,23 +26,33 @@ FAM = {"GPEF": ("#8c564b", "o"), "RR": ("#2a78d6", "s"), "SR": ("#1baf7a", "^"),
        "Adam": ("#52514e", "v"), "Muon": ("#c2457a", "P")}
 
 
-def load(*names, preset=None):
-    g = C.defaultdict(list)
-    for n in names:
+FILES = {"10M": ["campaign_10M.jsonl", "10M.jsonl", "v2_10M.jsonl"], "50M": ["campaign_50M.jsonl", "v2_50M.jsonl"],
+         "100M": ["campaign_100M.jsonl", "v2_100M.jsonl"], "match49": ["v2_match.jsonl"]}
+STEPS = {"10M": 8000, "50M": 30000, "100M": 60000, "match49": 30000}
+
+
+def load(preset):
+    d = {}
+    for n in FILES[preset]:  # oldest file first, so later (newer) records win
+        if not (RES / n).exists():
+            continue
         for l in open(RES / n):
             r = json.loads(l)
-            if preset and r.get("preset", preset) != preset:
+            if r.get("preset", preset) != preset or r.get("rerun_tag") or r.get("steps", STEPS[preset]) != STEPS[preset]:
                 continue
-            g[r["method"]].append(r)
+            d[(r["method"], r["lr"], r["seed"])] = r
+    g = C.defaultdict(list)
+    for r in d.values():
+        g[r["method"]].append(r)
     return g
 
 
 def best(g, m):
     rs = g[m]
     lr = min((r for r in rs if r["seed"] == 0 and not r["diverged"]), key=lambda r: r["val_bpb"])["lr"]
-    rs = [r for r in rs if r["lr"] == lr]
+    rs = [r for r in rs if r["lr"] == lr and r["seed"] != 0] or [r for r in rs if r["lr"] == lr]
     v = [r["val_bpb"] for r in rs]
-    return dict(bits=rs[0]["state_bits"], mean=st.mean(v), lo=min(v), hi=max(v), runs=rs)
+    return dict(bits=rs[0]["state_bits"], mean=st.mean(v), lo=min(v), hi=max(v), runs=rs, n=len(v), lr=lr)
 
 
 def style(ax):
@@ -67,8 +80,7 @@ def save(fig, name):
     print("wrote", name)
 
 
-g10 = load("campaign_10M.jsonl"); g10q = load("campaign_10M.jsonl", "10M.jsonl", preset="10M")
-g50 = load("campaign_50M.jsonl")
+g10 = g10q = load("10M"); g50 = load("50M"); gm49 = load("match49")
 
 # ---- Figure 1: 10M quality-memory frontier ---------------------------------------------------------------
 LINES = [("GPEF", ["gpef@e0g256", "gpef@e0g128", "gpef@e0g64", "gpef@e0", "gpef@e4", "gpef@e8"]),
@@ -138,13 +150,22 @@ fig.tight_layout(h_pad=.8, w_pad=.6)
 save(fig, "fig2_curves")
 
 # ---- Figure 3: 10M / 50M / 100M, low-state methods; FP and shadow-weight baselines as reference lines ------
-g100 = load("campaign_100M.jsonl")
+g100 = load("100M")
 LINES3 = [("GPEF", ["gpef@e0g256", "gpef@e0", "gpef@e4"]), ("RR", ["srq_rot@b0", "srq_rot@b2", "srq_rot@b6"]),
           ("SR", ["srq_sr@b0", "srq_sr@b2", "srq_sr@b6"])]
-SHADOW = {"muon_qat": "Muon QAT", "adamw_ste": "AdamW STE", "adam_qat": "Adam QAT"}
+SHADOW = {"muon_qat": "Muon QAT", "adamw_ste": "AdamW STE", "adam_qat": "Adam QAT", "adam8_qat": "8-bit Adam QAT"}
+
+
+def nrange(g, ms):
+    n = [best(g, m)["n"] for m in ms if m in g]
+    return f"{min(n)}" if min(n) == max(n) else f"{min(n)}-{max(n)}"
+
+
+M3 = [m for _, ms in LINES3 for m in ms] + ["muon_sr@m2", "adam_sr@m2"]
 fig, axs = plt.subplots(1, 3, figsize=(W, 2.35), sharey=True)
-for ax, g, title in ((axs[0], g10q, "10.6M, 8k steps, 3 seeds"), (axs[1], g50, "49.2M, 30k steps, 2 seeds"),
-                     (axs[2], g100, "99.1M, 60k steps, 2 seeds")):
+for ax, g, title in ((axs[0], g10q, f"10.6M, 8k steps, {nrange(g10q, M3)} seeds"),
+                     (axs[1], g50, f"49.2M, 30k steps, {nrange(g50, M3)} seeds"),
+                     (axs[2], g100, f"99.1M, 60k steps, {nrange(g100, M3)} seeds")):
     style(ax)
     for fam, ms in LINES3:
         errpts(ax, [best(g, m) for m in ms if m in g], *FAM[fam])
@@ -155,9 +176,11 @@ for ax, g, title in ((axs[0], g10q, "10.6M, 8k steps, 3 seeds"), (axs[1], g50, "
     sh = [best(g, m) | {"m": m} for m in SHADOW if m in g]
     if sh:
         q = min(sh, key=lambda p: p["mean"]); refs.append((q, SHADOW[q["m"]], (0, (5, 2)), "bottom"))
+    if g is g50:  # Reviewer 6: FP Muon with the same deployed bytes as the 2-bit 49.2M model
+        refs.append((best(gm49, "fp_muon") | {"bits": 64}, "FP Muon 6.3M, same MB", (0, (3, 1, 1, 1)), "bottom"))
     for p, lab, ls, va in refs:
         ax.axhline(p["mean"], color=MUTED, lw=.9, ls=ls, zorder=1)
-        ax.text(1.92, p["mean"] + (-.025 if va == "top" else .025), f"{lab} ({p['bits']:.0f} b/w)",
+        ax.text(1.92, p["mean"] + (-.025 if va == "top" else .012), f"{lab} ({p['bits']:.0f} b/w)" if "same MB" not in lab else lab,
                 ha="left", va=va, fontsize=7, color=MUTED)
     logx(ax, [2, 3, 4, 6, 8], (1.85, 9.5)); ax.set_ylim(0.88, 2.65)
     ax.set_title(title, loc="left", color=INK, pad=3, fontsize=8.5)
