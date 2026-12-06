@@ -177,10 +177,10 @@ for ax, g, title in ((axs[0], g10q, f"10.6M, 8k steps, {nrange(g10q, M3)} seeds"
     if sh:
         q = min(sh, key=lambda p: p["mean"]); refs.append((q, SHADOW[q["m"]], (0, (5, 2)), "bottom"))
     if g is g50:  # Reviewer 6: FP Muon with the same deployed bytes as the 2-bit 49.2M model
-        refs.append((best(gm49, "fp_muon") | {"bits": 64}, "FP Muon 6.3M, same MB", (0, (3, 1, 1, 1)), "bottom"))
+        refs.append((best(gm49, "fp_muon") | {"bits": 64}, "FP Muon (6.3M params)", (0, (3, 1, 1, 1)), "bottom"))
     for p, lab, ls, va in refs:
         ax.axhline(p["mean"], color=MUTED, lw=.9, ls=ls, zorder=1)
-        ax.text(1.92, p["mean"] + (-.025 if va == "top" else .012), f"{lab} ({p['bits']:.0f} b/w)" if "same MB" not in lab else lab,
+        ax.text(1.92, p["mean"] + (-.025 if va == "top" else .012), f"{lab} ({p['bits']:.0f} b/w)" if "params" not in lab else lab,
                 ha="left", va=va, fontsize=7, color=MUTED)
     logx(ax, [2, 3, 4, 6, 8], (1.85, 9.5)); ax.set_ylim(0.88, 2.65)
     ax.set_title(title, loc="left", color=INK, pad=3, fontsize=8.5)
