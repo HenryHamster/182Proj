@@ -117,3 +117,7 @@ the script's header. To start a campaign fresh, move its output file aside first
 | `figures/` | Report figures and table, and the scripts that build them. |
 | `tests/` | CPU checks for the extensions: on-grid codes, unbiasedness, and equivalence to the reference implementation. |
 | `docs/` | Rotation-rounding derivation, and experiment records with design, results and limits for each campaign. |
+
+## Measured runtime and memory
+
+Packed 2-bit kernels (real storage, not simulated) and their L40S speed and memory grid: `docs/RUNTIME_RESULTS.md`.
