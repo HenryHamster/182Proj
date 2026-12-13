@@ -121,3 +121,7 @@ the script's header. To start a campaign fresh, move its output file aside first
 ## Measured runtime and memory
 
 Packed 2-bit kernels (real storage, not simulated) and their L40S speed and memory grid: `docs/RUNTIME_RESULTS.md`.
+
+## Rounding-error replay
+
+The RR vs SR replay on real training updates behind the report's Appendix D: `docs/ROUNDING_REPLAY.md`.
