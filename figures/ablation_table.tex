@@ -2,11 +2,13 @@
 \toprule
 Setting & Default & Alternative \\
 \midrule
-Clip, 2.25 b/w & $c = 4$: 2.221 & $c = 2$: 2.251 \\
-Clip, 12 b/w & $c = 4$: 1.607 & $c = 2$: 1.611 \\
-8-bit residual & INT8: 1.607 & FP8: 1.639 \\
-4-bit residual & INT4: 1.758 & FP4: 1.866 \\
-Momentum (FP8 residual) & none: 1.639 & $\beta = 0.9$: 1.897; $\beta = 0.99$: 2.132 \\
-Group size & 32: 1.889 & 64: 2.019; 128: 2.133; 256: 2.221 \\
+Group size & 32: 1.887 & 64: 2.020; 128: 2.130; 256: 2.219 \\
+Codebook bound $c$, 2.25 b/w & $c = 4$: 2.219 & $c = 2$: 2.249 \\
+Codebook bound $c$, 12 b/w & $c = 4$: 1.604 & $c = 2$: 1.607 \\
+Gradient clip, 4 b/w & 4: 1.887 & 1: 1.921; 2: 1.896; none: 1.889 \\
+Gradient clip, 2.25 b/w & 4: 2.219 & 2: 2.248; 8: 2.210; none: 2.210 \\
+8-bit residual & INT8: 1.604 & FP8: 1.637 \\
+4-bit residual & INT4: 1.761 & FP4: 1.843 \\
+Momentum (FP8 residual) & none: 1.637 & $\beta = 0.9$: 1.756; $\beta = 0.99$: 2.120 \\
 \bottomrule
 \end{tabular}

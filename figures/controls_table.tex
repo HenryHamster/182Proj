@@ -1,0 +1,11 @@
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{Fixed grid} & \multicolumn{2}{c}{Learned codebooks} \\
+Update direction & BPB & bits/w & BPB & bits/w \\
+\midrule
+GPEF & 2.342 & 2 & 1.887 & 4 \\
+GPEF, 8-bit residual & -- & -- & 1.604 & 12 \\
+Adam (FP moments) & 1.836 & 66 & 1.743 & 68 \\
+Muon (FP momentum) & 1.917 & 34 & 1.726 & 36 \\
+\bottomrule
+\end{tabular}
