@@ -40,7 +40,8 @@ Model weights at 100M: packed codes 25 MB, bf16 198 MB, fp32 396 MB.
 - Peak MB is the allocator peak after warm-up (cache emptied at step 1). Every process also holds ~560 MB of
   CUDA context; `process_total_MB` in the jsonl includes it.
 - `adam_qat_fast` rows (torch fused Adam) were timed with a bug: the step counter never advanced, so its update
-  was wrong (fixed in `pack_rr.py`, not re-verified). Its per-step cost is unaffected; it is left out of the tables.
+  was wrong. Fixed in `pack_rr.py`; after the fix a 300-step check is within 0.02 loss of the harness Adam QAT
+  (code mismatch 3%, like 8-bit Adam). Its per-step cost is unaffected; it is left out of the tables.
 
 ## Results (median ms/step and allocator peak MB; state in bytes per quantized weight)
 
